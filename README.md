@@ -181,7 +181,7 @@ Frontend development URL:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/themahikaushik/SchemeSetu.git
+git clone https://github.com/mayankshakyacbr8577-collab/SchemeSetu.git
 cd SchemeSetu
 ```
 
@@ -267,7 +267,7 @@ Open:
 
 ### GitHub Repository
 
-https://github.com/themahikaushik/SchemeSetu
+https://github.com/mayankshakyacbr8577-collab/SchemeSetu
 
 ---
 
