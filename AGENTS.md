@@ -225,12 +225,20 @@ npm run preview
 
 ## 9. Design / UI Rules
 
-- Dark premium theme only. Tokens in `:root` of `index.css`.
-- No gradients (except skeleton shimmer), no emoji icons in chrome (SVG
-  icons in `App.jsx`), consistent 10 px radius cards, 1 px `--border`.
+- Light and dark themes. Tokens live in `:root` (dark) and
+  `:root[data-theme="light"]` in `index.css`; all colors must be CSS
+  variables — no hard-coded colors in components. The theme is set via
+  `data-theme` on `<html>` by an inline script in `index.html`
+  (localStorage `schemesetu-theme`, falling back to `prefers-color-scheme`)
+  and toggled by the sun/moon button in the topbar (`App.jsx`).
+- No gradients (except skeleton shimmer), no emoji icons — use inline SVG
+  icons. Radius tokens: `--radius`/`--radius-sm`/`--radius-lg`, 1 px
+  `--border`.
 - Every button must call a real endpoint or navigate — no dead UI.
+  Exception: the theme toggle in the topbar only switches themes.
 - Status colors: green=ELIGIBLE, amber=NEEDS_MORE_INFORMATION,
-  red=NOT_ELIGIBLE/error.
+  red=NOT_ELIGIBLE/error. Brand gold (`--gold`) is for logo/brand
+  accents only — never use it for status.
 
 ## 10. Known Limitations & Bugs
 

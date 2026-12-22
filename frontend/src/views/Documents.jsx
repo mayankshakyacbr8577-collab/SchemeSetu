@@ -2,6 +2,32 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { formatBytes } from "../utils";
 
+function IconDoc() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+    </svg>
+  );
+}
+
+function IconAlert() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v4M12 16h.01" />
+    </svg>
+  );
+}
+
+function IconCheck() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6L9 17l-5-5" />
+    </svg>
+  );
+}
+
 export default function Documents() {
   const [chunks, setChunks] = useState(null);
   const [keyword, setKeyword] = useState("");
@@ -117,7 +143,7 @@ export default function Documents() {
         <h1>Documents</h1>
         <p>
           PDFs ingested into the system are split into text chunks and
-          stored in MySQL for retrieval and profile extraction.
+          stored in the database for retrieval and profile extraction.
         </p>
       </div>
 
@@ -126,23 +152,15 @@ export default function Documents() {
           <h3 className="card-title" style={{ margin: 0 }}>
             Ingested documents
           </h3>
-          <div className="row">
+          <div className="row" style={{ flexWrap: "wrap" }}>
             <form onSubmit={runSearch} className="row">
               <input
+                className="input"
+                style={{ width: 240 }}
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="Search chunk content…"
-                style={{
-                  background: "var(--bg-raised)",
-                  border: "1px solid var(--border-strong)",
-                  color: "var(--text)",
-                  fontFamily: "inherit",
-                  fontSize: 13,
-                  padding: "7px 11px",
-                  borderRadius: "var(--radius-sm)",
-                  outline: "none",
-                  width: 220,
-                }}
+                aria-label="Search document chunks"
               />
               <button type="submit" className="btn btn-secondary btn-sm" disabled={searching}>
                 {searching ? <span className="spinner" /> : "Search"}
@@ -165,14 +183,31 @@ export default function Documents() {
           </div>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {notice && <div className="alert alert-success">{notice}</div>}
+        {error && (
+          <div className="alert alert-error">
+            <IconAlert />
+            <span className="alert-body">
+              {error}{" "}
+              <button className="expand-btn" onClick={load}>
+                Retry
+              </button>
+            </span>
+          </div>
+        )}
+        {notice && (
+          <div className="alert alert-success">
+            <IconCheck />
+            <span className="alert-body">{notice}</span>
+          </div>
+        )}
         {keyword && (
           <div className="alert alert-info">
-            Showing chunks matching “{keyword}”.{" "}
-            <button className="expand-btn" onClick={() => { setKeyword(""); load(); }}>
-              Show all
-            </button>
+            <span className="alert-body">
+              Showing chunks matching “{keyword}”.{" "}
+              <button className="expand-btn" onClick={() => { setKeyword(""); load(); }}>
+                Show all
+              </button>
+            </span>
           </div>
         )}
 
@@ -180,12 +215,22 @@ export default function Documents() {
           <div className="skeleton" style={{ height: 160 }} />
         ) : documents.length === 0 ? (
           <div className="empty-state">
-            <div className="icon">📂</div>
+            <div className="icon"><IconDoc /></div>
             <h3>No documents stored</h3>
             <p>
-              Upload a PDF above, or analyze a profile PDF from the Find
-              Schemes page.
+              {keyword
+                ? `No chunks match “${keyword}”. Try a different keyword.`
+                : "Upload a PDF above, or analyze a profile PDF from the Find Schemes page."}
             </p>
+            {!keyword && (
+              <button
+                className="btn btn-secondary"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploading}
+              >
+                Upload a PDF
+              </button>
+            )}
           </div>
         ) : (
           <div className="table-wrap">
@@ -211,8 +256,8 @@ export default function Documents() {
                       <td>{doc.count}</td>
                       <td className="muted small">{formatBytes(chars)}</td>
                       <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                        <button className="expand-btn" onClick={() => toggleFile(doc.fileName)}>
-                          {isOpen ? "Hide ▴" : "Preview ▾"}
+                        <button className="expand-btn" onClick={() => toggleFile(doc.fileName)} aria-expanded={isOpen}>
+                          {isOpen ? "Hide" : "Preview"}
                         </button>
                         <button
                           className="btn btn-danger btn-sm"
