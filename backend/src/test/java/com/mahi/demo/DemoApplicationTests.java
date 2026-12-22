@@ -8,9 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 		"spring.datasource.username=sa",
 		"spring.datasource.password=",
 		"spring.datasource.driver-class-name=org.h2.Driver",
-		"groq.api.key=test-key",
-		"groq.api.url=http://localhost",
-		"groq.api.model=test-model"
+		"gemini.api.key=test-key",
+		"gemini.api.model=test-model"
 })
 class DemoApplicationTests {
 

@@ -35,6 +35,20 @@ export function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+export function friendlyError(err) {
+  const msg = err?.message || "Something went wrong.";
+  if (
+    msg === "Failed to fetch" ||
+    msg.includes("NetworkError") ||
+    msg.includes("ERR_CONNECTION_REFUSED") ||
+    msg.includes("ERR_INTERNET_DISCONNECTED") ||
+    msg.includes("Load failed")
+  ) {
+    return "We couldn't reach the server. Check that the backend is running, then try again.";
+  }
+  return msg;
+}
+
 export function timeAgo(iso) {
   if (!iso) return "";
   const then = new Date(iso).getTime();

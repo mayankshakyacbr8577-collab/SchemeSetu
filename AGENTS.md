@@ -1,7 +1,7 @@
 # AGENTS.md — SchemeSetu
 
 > AI-powered government scheme recommendation platform for Indian citizens.
-> React + Vite frontend, Spring Boot backend, MySQL (dev: H2), Groq LLM, PDFBox.
+> React + Vite frontend, Spring Boot backend, MySQL (dev: H2), Gemini LLM, PDFBox.
 
 ---
 
@@ -13,13 +13,13 @@ Two input paths:
 
 1. **Manual Profile Entry** — user fills a form (age, gender, state, income,
    occupation, category, etc.) → backend evaluates every scheme in the DB via
-   the Groq LLM → returns per-scheme eligibility status.
+   the Gemini LLM → returns per-scheme eligibility status.
 2. **PDF Upload** — user uploads a profile PDF → PDFBox extracts text → text is
    chunked (1000 chars, 200 overlap) → chunks stored in `document_chunks` table
-   → Groq extracts a structured JSON profile → same eligibility pipeline.
+   → Gemini extracts a structured JSON profile → same eligibility pipeline.
 
 There is also a lightweight RAG-style Q&A endpoint (`/api/ai/ask`) that
-retrieves document chunks by keyword and answers via Groq. There are **no
+retrieves document chunks by keyword and answers via Gemini. There are **no
 embeddings / vector search** — retrieval is plain `LIKE` keyword matching.
 
 ### What this is NOT
@@ -99,17 +99,17 @@ SchemeSetu-
 | DB (prod) | MySQL 8 (`mysql-connector-j`) |
 | DB (dev default) | H2 file DB (`./backend/data/schemesetudb`) |
 | PDF | Apache PDFBox 3.0.5 |
-| AI | Groq API via `RestTemplate` (OpenAI-compatible `/chat/completions`) |
+| AI | Google Gemini API via official `google-genai` Java SDK |
 | Validation | `spring-boot-starter-validation` (Jakarta) |
 | Config | `application.properties` + env vars |
 | Tests | JUnit 5 + H2 in-memory (`DemoApplicationTests`) |
 
 ### External services
 
-- **Groq API** — `https://api.groq.com/openai/v1/chat/completions`,
-  default model `llama-3.3-70b-versatile` (configurable via `GROQ_MODEL`).
-  Requires `GROQ_API_KEY`. Without it the app starts but all AI endpoints
-  return errors.
+- **Gemini API** — Google Generative Language API via the official
+  `com.google.genai:google-genai` SDK, default model `gemini-3.5-flash-lite`
+  (configurable via `GEMINI_MODEL`). Requires `GOOGLE_API_KEY`. Without
+  it the app starts but all AI endpoints return a clear config error.
 
 ## 4. Backend Structure (`backend/`)
 
@@ -126,26 +126,27 @@ Package root: `com.mahi.demo`
 | `DocumentController` | `/api/documents/*` | CRUD/search over stored chunks |
 | `GovernmentSchemeController` | `/api/schemes` | CRUD + search over scheme catalog |
 | `ProfileController` | `/api/profile/extract` | Extract JSON profile from stored fileName |
-| `RagController` | `/api/ai/ask` | Keyword retrieval + Groq Q&A |
-| `GroqTestController` | `/api/ai/test` | Groq connectivity smoke test |
+| `RagController` | `/api/ai/ask` | Keyword retrieval + Gemini Q&A |
+| `GeminiTestController` | `/api/ai/test` | Gemini connectivity smoke test |
 
 CORS is handled globally by `config/CorsConfig.java` for all `/api/**`
-routes (origins from `app.cors.allowed-origins`, default
-`http://localhost:5173`). `RecommendationController` still carries a
-redundant `@CrossOrigin` — harmless, can be removed.
+routes via `allowedOriginPatterns` (origins from
+`app.cors.allowed-origins`, dev default `http://localhost:*` +
+`http://127.0.0.1:*` so any Vite/preview port works; set
+`CORS_ALLOWED_ORIGINS` to explicit origins in production).
 
 ### Services
 
 | Class | Responsibility |
 |---|---|
-| `EligibilityService` | Loops all schemes, builds a detailed prompt per scheme, calls Groq, parses JSON `{status, reason, missingInformation}`, drops `NOT_ELIGIBLE` results |
-| `ProfileExtractionService` | Loads chunks for a fileName, asks Groq for structured JSON profile, normalizes OCR'd state names |
-| `GroqService` | Single `generateAnswer(question, context)` → Groq chat completion |
+| `EligibilityService` | Loops all schemes, builds a detailed prompt per scheme, calls Gemini, parses JSON `{status, reason, missingInformation}`, drops `NOT_ELIGIBLE` results |
+| `ProfileExtractionService` | Loads chunks for a fileName, asks Gemini for structured JSON profile, normalizes OCR'd state names |
+| `GeminiService` | Single `generateAnswer(question, context)` → Gemini `generateContent`; 120 s SDK timeout, sanitized error mapping |
 | `PdfService` | PDFBox text extraction, validates `.pdf` extension |
 | `TextChunkService` | Fixed-window chunking: 1000 chars, 200 overlap |
 | `DocumentChunkService` | Persists chunks (deletes existing for same fileName first) |
 | `GovernmentSchemeService` | Scheme CRUD + multi-field keyword search |
-| `RagService` | Keyword/`LIKE` retrieval over chunks → Groq answer |
+| `RagService` | Keyword/`LIKE` retrieval over chunks → Gemini answer |
 
 ### Entities / DB
 
@@ -178,9 +179,8 @@ Backend reads `backend/src/main/resources/application.properties`
 | `DB_URL` | `jdbc:h2:file:./data/schemesetudb;AUTO_SERVER=TRUE` | JDBC URL |
 | `DB_USERNAME` / `DB_PASSWORD` | `sa` / *(empty)* | DB credentials |
 | `DB_DRIVER` | `org.h2.Driver` | JDBC driver class |
-| `GROQ_API_KEY` | *(empty)* | **Required for AI features** |
-| `GROQ_API_URL` | Groq chat completions URL | Groq endpoint |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Groq model |
+| `GOOGLE_API_KEY` | *(empty)* | **Required for AI features** |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model |
 
 Frontend: optional `VITE_API_URL` in `frontend/.env`.
 
@@ -225,12 +225,27 @@ npm run preview
 
 ## 9. Design / UI Rules
 
-- Dark premium theme only. Tokens in `:root` of `index.css`.
-- No gradients (except skeleton shimmer), no emoji icons in chrome (SVG
-  icons in `App.jsx`), consistent 10 px radius cards, 1 px `--border`.
+- Premium green theme, light and dark. Tokens live in `:root` (dark) and
+  `:root[data-theme="light"]` in `index.css`; all colors must be CSS
+  variables — no hard-coded colors in components. The theme is set via
+  `data-theme` on `<html>` by an inline script in `index.html`
+  (localStorage `schemesetu-theme`, falling back to `prefers-color-scheme`)
+  and toggled by the sun/moon button in the topbar (`App.jsx`).
+- Layout is a sticky **top navigation bar** (no sidebar): "Scheme" + gold
+  "Setu" brand, nav links with a green underline for the active view, API
+  status pill (clickable Retry when offline) and theme toggle. Content
+  max-width 1160 px; on mobile the nav scrolls horizontally under the logo.
+- Typography: Fraunces 500 for headings, Manrope 400/600/700 for body and
+  buttons (`--font-heading` / `--font-body`). Base 15 px, line-height 1.6.
+- Radii: hero 20 px (`--radius-lg`), cards/lists 14 px (`--radius`),
+  buttons/inputs 8 px (`--radius-sm`). No gradients (except skeleton
+  shimmer), no emoji icons — inline SVG only. Gold (`--gold`) is a brand
+  accent (logo, hero illustration) — never a status color.
 - Every button must call a real endpoint or navigate — no dead UI.
+  Exceptions: the theme toggle and the offline status pill (retries the
+  `/api/status` check).
 - Status colors: green=ELIGIBLE, amber=NEEDS_MORE_INFORMATION,
-  red=NOT_ELIGIBLE/error.
+  red=NOT_ELIGIBLE/error — always paired with a text label.
 
 ## 10. Known Limitations & Bugs
 
@@ -238,11 +253,11 @@ See `DEVELOPMENT_STATUS.md` and `TROUBLESHOOTING.md`. Highlights:
 
 - No auth — all endpoints are public.
 - No vector embeddings — retrieval is keyword `LIKE` matching.
-- `GroqTestController` is a dev utility; safe to remove in production.
-- `EligibilityService` makes N sequential Groq calls (one per scheme) —
+- `GeminiTestController` is a dev utility; safe to remove in production.
+- `EligibilityService` makes N sequential Gemini calls (one per scheme) —
   slow (tens of seconds) and costly; consider caching/parallelizing.
-- `RestTemplate` has no configured timeouts — a hung Groq call can block
-  a request thread indefinitely.
+- Gemini calls have a 120 s SDK timeout but no retries; a slow/hung
+  provider can still delay a request thread.
 - H2 is on the runtime classpath for zero-install dev; MySQL is the
   intended production database (switch via `DB_*` env vars).
 
@@ -253,5 +268,5 @@ See `DEVELOPMENT_STATUS.md` and `TROUBLESHOOTING.md`. Highlights:
   `ddl-auto=update`.
 - Auth (Spring Security) if exposing beyond localhost.
 - Replace keyword retrieval with embeddings (pgvector / Chroma).
-- Rate limiting + Groq timeout/retry; cache eligibility results.
+- Rate limiting + Gemini timeout/retry; cache eligibility results.
 - Execution history table if "RPA-style" run tracking is desired.

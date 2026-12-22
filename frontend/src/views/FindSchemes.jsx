@@ -4,6 +4,7 @@ import {
   displayAnswer,
   formatIncome,
   formatStatus,
+  friendlyError,
   statusBadgeClass,
 } from "../utils";
 
@@ -41,6 +42,23 @@ const INITIAL_FORM = {
   ayushmanBeneficiaryStatus: "unknown",
 };
 
+const REQUIRED_FIELDS = [
+  "fullName", "age", "gender", "state", "district", "occupation",
+  "annualFamilyIncome", "category", "area",
+];
+
+const FIELD_LABELS = {
+  fullName: "Full name",
+  age: "Age",
+  gender: "Gender",
+  state: "State",
+  district: "District",
+  occupation: "Occupation",
+  annualFamilyIncome: "Annual family income",
+  category: "Category",
+  area: "Area type",
+};
+
 function parseProfile(raw, fallback) {
   let profile = raw ?? fallback;
   if (typeof profile === "string") {
@@ -53,11 +71,82 @@ function parseProfile(raw, fallback) {
   return profile;
 }
 
-export default function FindSchemes() {
-  const [tab, setTab] = useState("manual");
+function validateForm(form) {
+  const errors = {};
+  for (const field of REQUIRED_FIELDS) {
+    if (!String(form[field] ?? "").trim()) {
+      errors[field] = `${FIELD_LABELS[field]} is required.`;
+    }
+  }
+  if (!errors.age) {
+    const age = Number(form.age);
+    if (!Number.isInteger(age) || age < 1 || age > 120) {
+      errors.age = "Age must be a whole number between 1 and 120.";
+    }
+  }
+  if (!errors.annualFamilyIncome) {
+    const income = Number(form.annualFamilyIncome);
+    if (!Number.isFinite(income) || income < 0) {
+      errors.annualFamilyIncome = "Income must be a non-negative number.";
+    }
+  }
+  return errors;
+}
+
+function IconUpload() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <path d="M17 8l-5-5-5 5M12 3v12" />
+    </svg>
+  );
+}
+
+function IconSearch() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="7" />
+      <path d="M21 21l-4.3-4.3" />
+    </svg>
+  );
+}
+
+function IconAlert() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v4M12 16h.01" />
+    </svg>
+  );
+}
+
+function IconExternal() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <path d="M15 3h6v6M10 14L21 3" />
+    </svg>
+  );
+}
+
+function Field({ label, required, error, children }) {
+  return (
+    <div className="form-field">
+      <label>
+        {label} {required && <span className="req">*</span>}
+      </label>
+      {children}
+      {error && <span className="error-text">{error}</span>}
+    </div>
+  );
+}
+
+export default function FindSchemes({ initialTab = "manual" }) {
+  const [tab, setTab] = useState(initialTab);
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
+  const [errors, setErrors] = useState({});
   const [results, setResults] = useState(null);
   const [profile, setProfile] = useState(null);
   const [total, setTotal] = useState(0);
@@ -70,6 +159,7 @@ export default function FindSchemes() {
     setProfile(null);
     setTotal(0);
     setError("");
+    setErrors({});
   };
 
   const switchTab = (next) => {
@@ -80,6 +170,12 @@ export default function FindSchemes() {
   const onFormChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const onFilePicked = (selected) => {
@@ -94,10 +190,10 @@ export default function FindSchemes() {
     reset();
   };
 
-  const handleManualSubmit = async (e) => {
-    e.preventDefault();
+  const runManualAnalysis = async () => {
     setLoading(true);
     reset();
+    setErrors({});
 
     const payload = {
       ...form,
@@ -116,14 +212,21 @@ export default function FindSchemes() {
       setResults(data.recommendations || []);
       setTotal(data.totalRecommendations ?? (data.recommendations || []).length);
     } catch (err) {
-      setError(
-        err.message === "Failed to fetch"
-          ? "Cannot connect to backend on port 8080. Start the Spring Boot server first."
-          : err.message
-      );
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleManualSubmit = async (e) => {
+    e.preventDefault();
+    const validation = validateForm(form);
+    setErrors(validation);
+    if (Object.keys(validation).length > 0) {
+      setError("Please fix the highlighted fields and try again.");
+      return;
+    }
+    await runManualAnalysis();
   };
 
   const handlePdfAnalyze = async () => {
@@ -144,13 +247,19 @@ export default function FindSchemes() {
         data.totalRecommendations ?? (data.recommendations || []).length
       );
     } catch (err) {
-      setError(
-        err.message === "Failed to fetch"
-          ? "Cannot connect to backend on port 8080. Start the Spring Boot server first."
-          : err.message
-      );
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const retryAnalysis = () => {
+    if (tab === "manual") {
+      if (Object.keys(validateForm(form)).length === 0) {
+        runManualAnalysis();
+      }
+    } else {
+      handlePdfAnalyze();
     }
   };
 
@@ -193,20 +302,21 @@ export default function FindSchemes() {
         </div>
 
         {tab === "manual" ? (
-          <form onSubmit={handleManualSubmit}>
+          <form onSubmit={handleManualSubmit} noValidate>
             <div className="form-grid">
-              <div className="form-field">
-                <label>Full name <span className="req">*</span></label>
+              <div className="form-section-title">Personal details</div>
+
+              <Field label="Full name" required error={errors.fullName}>
                 <input
                   name="fullName"
                   placeholder="Enter your full name"
                   value={form.fullName}
                   onChange={onFormChange}
                   required
+                  aria-invalid={!!errors.fullName}
                 />
-              </div>
-              <div className="form-field">
-                <label>Age <span className="req">*</span></label>
+              </Field>
+              <Field label="Age" required error={errors.age}>
                 <input
                   type="number"
                   name="age"
@@ -216,47 +326,69 @@ export default function FindSchemes() {
                   value={form.age}
                   onChange={onFormChange}
                   required
+                  aria-invalid={!!errors.age}
                 />
-              </div>
-              <div className="form-field">
-                <label>Gender <span className="req">*</span></label>
-                <select name="gender" value={form.gender} onChange={onFormChange} required>
+              </Field>
+              <Field label="Gender" required error={errors.gender}>
+                <select name="gender" value={form.gender} onChange={onFormChange} required aria-invalid={!!errors.gender}>
                   <option value="">Select gender</option>
                   <option value="Male">Male</option>
                   <option value="Female">Female</option>
                   <option value="Other">Other</option>
                 </select>
-              </div>
-              <div className="form-field">
-                <label>State <span className="req">*</span></label>
-                <select name="state" value={form.state} onChange={onFormChange} required>
+              </Field>
+              <Field label="Are you a farmer?" required>
+                <select name="isFarmer" value={form.isFarmer} onChange={onFormChange} required>
+                  <option value="false">No</option>
+                  <option value="true">Yes</option>
+                </select>
+              </Field>
+              <Field label="Person with disability?" required>
+                <select name="disabilityStatus" value={form.disabilityStatus} onChange={onFormChange} required>
+                  <option value="false">No</option>
+                  <option value="true">Yes</option>
+                </select>
+              </Field>
+
+              <div className="form-section-title">Location &amp; work</div>
+
+              <Field label="State" required error={errors.state}>
+                <select name="state" value={form.state} onChange={onFormChange} required aria-invalid={!!errors.state}>
                   <option value="">Select state</option>
                   {STATES.map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
                 </select>
-              </div>
-              <div className="form-field">
-                <label>District <span className="req">*</span></label>
+              </Field>
+              <Field label="District" required error={errors.district}>
                 <input
                   name="district"
                   placeholder="e.g. Lucknow"
                   value={form.district}
                   onChange={onFormChange}
                   required
+                  aria-invalid={!!errors.district}
                 />
-              </div>
-              <div className="form-field">
-                <label>Occupation <span className="req">*</span></label>
-                <select name="occupation" value={form.occupation} onChange={onFormChange} required>
+              </Field>
+              <Field label="Occupation" required error={errors.occupation}>
+                <select name="occupation" value={form.occupation} onChange={onFormChange} required aria-invalid={!!errors.occupation}>
                   <option value="">Select occupation</option>
                   {OCCUPATIONS.map((o) => (
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
-              </div>
-              <div className="form-field">
-                <label>Annual family income (₹) <span className="req">*</span></label>
+              </Field>
+              <Field label="Area type" required error={errors.area}>
+                <select name="area" value={form.area} onChange={onFormChange} required aria-invalid={!!errors.area}>
+                  <option value="">Select area</option>
+                  <option value="Rural">Rural</option>
+                  <option value="Urban">Urban</option>
+                </select>
+              </Field>
+
+              <div className="form-section-title">Income &amp; category</div>
+
+              <Field label="Annual family income (₹)" required error={errors.annualFamilyIncome}>
                 <input
                   type="number"
                   name="annualFamilyIncome"
@@ -265,77 +397,51 @@ export default function FindSchemes() {
                   value={form.annualFamilyIncome}
                   onChange={onFormChange}
                   required
+                  aria-invalid={!!errors.annualFamilyIncome}
                 />
-              </div>
-              <div className="form-field">
-                <label>Category <span className="req">*</span></label>
-                <select name="category" value={form.category} onChange={onFormChange} required>
+              </Field>
+              <Field label="Category" required error={errors.category}>
+                <select name="category" value={form.category} onChange={onFormChange} required aria-invalid={!!errors.category}>
                   <option value="">Select category</option>
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
-              </div>
-              <div className="form-field">
-                <label>Area type <span className="req">*</span></label>
-                <select name="area" value={form.area} onChange={onFormChange} required>
-                  <option value="">Select area</option>
-                  <option value="Rural">Rural</option>
-                  <option value="Urban">Urban</option>
-                </select>
-              </div>
-              <div className="form-field">
-                <label>Are you a farmer? <span className="req">*</span></label>
-                <select name="isFarmer" value={form.isFarmer} onChange={onFormChange} required>
-                  <option value="false">No</option>
-                  <option value="true">Yes</option>
-                </select>
-              </div>
-              <div className="form-field">
-                <label>Person with disability? <span className="req">*</span></label>
-                <select name="disabilityStatus" value={form.disabilityStatus} onChange={onFormChange} required>
-                  <option value="false">No</option>
-                  <option value="true">Yes</option>
-                </select>
-              </div>
+              </Field>
 
-              <div className="form-section-title">Additional details</div>
+              <div className="form-section-title">Additional details (optional)</div>
 
-              <div className="form-field">
-                <label>Do you / family own agricultural land?</label>
+              <Field label="Do you / family own agricultural land?">
                 <select name="hasAgriculturalLand" value={form.hasAgriculturalLand} onChange={onFormChange}>
                   <option value="unknown">Not sure / Not provided</option>
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </select>
-              </div>
-              <div className="form-field">
-                <label>Eligible poor / BPL household?</label>
+              </Field>
+              <Field label="Eligible poor / BPL household?">
                 <select name="isBpl" value={form.isBpl} onChange={onFormChange}>
                   <option value="unknown">Not sure / Not provided</option>
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </select>
-              </div>
-              <div className="form-field">
-                <label>Existing LPG connection?</label>
+              </Field>
+              <Field label="Existing LPG connection?">
                 <select name="hasExistingLpgConnection" value={form.hasExistingLpgConnection} onChange={onFormChange}>
                   <option value="unknown">Not sure / Not provided</option>
                   <option value="true">Yes</option>
                   <option value="false">No</option>
                 </select>
-              </div>
-              <div className="form-field">
-                <label>Ayushman Bharat PM-JAY beneficiary?</label>
+              </Field>
+              <Field label="Ayushman Bharat PM-JAY beneficiary?">
                 <select name="ayushmanBeneficiaryStatus" value={form.ayushmanBeneficiaryStatus} onChange={onFormChange}>
                   <option value="unknown">Not checked / Not sure</option>
                   <option value="true">Yes, verified</option>
                   <option value="false">No / Not listed</option>
                 </select>
-              </div>
+              </Field>
 
               <div className="form-actions">
-                <button type="submit" className="btn btn-primary" disabled={loading}>
+                <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
                   {loading ? <><span className="spinner" /> Analyzing…</> : "Find My Schemes"}
                 </button>
                 {results !== null && (
@@ -363,7 +469,7 @@ export default function FindSchemes() {
                 setDragOver(false);
                 onFilePicked(e.dataTransfer.files?.[0]);
               }}
-              style={dragOver ? { borderColor: "var(--accent)", background: "var(--accent-soft)" } : undefined}
+              style={dragOver ? { borderColor: "var(--primary)", background: "var(--primary-soft)" } : undefined}
             >
               <input
                 ref={fileInputRef}
@@ -371,8 +477,8 @@ export default function FindSchemes() {
                 accept=".pdf,application/pdf"
                 onChange={(e) => onFilePicked(e.target.files?.[0])}
               />
-              <div style={{ fontSize: 22, marginBottom: 6 }}>⬆</div>
-              <div style={{ fontWeight: 600, color: "var(--text)" }}>
+              <div className="icon"><IconUpload /></div>
+              <div style={{ fontWeight: 600, color: "var(--text)", fontSize: 15 }}>
                 {file ? "PDF selected" : "Drop a PDF here or click to browse"}
               </div>
               {file ? (
@@ -392,7 +498,7 @@ export default function FindSchemes() {
 
             <div className="form-actions" style={{ marginTop: 16 }}>
               <button
-                className="btn btn-primary"
+                className="btn btn-primary btn-lg"
                 onClick={handlePdfAnalyze}
                 disabled={loading || !file}
               >
@@ -407,7 +513,31 @@ export default function FindSchemes() {
           </div>
         )}
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {loading && (
+          <div className="analysis-status">
+            <span className="spinner" />
+            <div>
+              <h4>Analyzing your profile…</h4>
+              <p>
+                The AI is checking every scheme in the catalog against
+                your details. This can take up to a minute — please keep
+                this page open.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="alert alert-error">
+            <IconAlert />
+            <span className="alert-body">
+              {error}{" "}
+              <button className="expand-btn" onClick={retryAnalysis}>
+                Retry
+              </button>
+            </span>
+          </div>
+        )}
       </div>
 
       {results !== null && (
@@ -424,12 +554,15 @@ export default function FindSchemes() {
           {results.length === 0 ? (
             <div className="card">
               <div className="empty-state">
-                <div className="icon">🔍</div>
+                <div className="icon"><IconSearch /></div>
                 <h3>No recommendations</h3>
                 <p>
                   No schemes matched this profile. Try adjusting the
                   details or uploading a more complete document.
                 </p>
+                <button type="button" className="btn btn-secondary" onClick={startOver}>
+                  Start over
+                </button>
               </div>
             </div>
           ) : (
@@ -441,9 +574,12 @@ export default function FindSchemes() {
           )}
 
           <div className="alert alert-info mt-16">
-            These recommendations are preliminary and do not guarantee
-            eligibility or approval. Confirm the latest rules with the
-            relevant government department before applying.
+            <IconAlert />
+            <span className="alert-body">
+              These recommendations are preliminary and do not guarantee
+              eligibility or approval. Confirm the latest rules with the
+              relevant government department before applying.
+            </span>
           </div>
         </div>
       )}
@@ -510,18 +646,23 @@ function RecommendationCard({ scheme, index }) {
       </p>
 
       {scheme.reason && (
+        <p className="status-reason">{scheme.reason}</p>
+      )}
+
+      {missingText && (
         <div className="result-detail">
-          <strong>Why this recommendation</strong>
-          <p>{scheme.reason}</p>
+          <strong>Additional information required</strong>
+          <p>{missingText}</p>
         </div>
       )}
 
       <button
         className="expand-btn"
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         style={{ alignSelf: "flex-start" }}
       >
-        {open ? "Hide details ▴" : "View details ▾"}
+        {open ? "Hide details" : "View details"}
       </button>
 
       {open && (
@@ -537,12 +678,6 @@ function RecommendationCard({ scheme, index }) {
                 "Please verify the official eligibility criteria."}
             </p>
           </div>
-          {missingText && (
-            <div className="result-detail">
-              <strong>Additional information required</strong>
-              <p>{missingText}</p>
-            </div>
-          )}
           {scheme.nextStep && (
             <div className="result-detail">
               <strong>Next step</strong>
@@ -565,7 +700,7 @@ function RecommendationCard({ scheme, index }) {
           rel="noopener noreferrer"
           style={{ alignSelf: "flex-start" }}
         >
-          Official website ↗
+          Official website <IconExternal />
         </a>
       )}
     </article>

@@ -10,7 +10,7 @@ on first run.
 
 Despite the name "RPA project", there is **no robotic/UI automation**. The
 "RAG" component is retrieval-augmented generation: uploaded PDFs are
-chunked, stored, and retrieved by keyword to ground Groq LLM answers.
+chunked, stored, and retrieved by keyword to ground Gemini LLM answers.
 
 ## Problem solved
 
@@ -23,12 +23,12 @@ here's what info is missing, and here's the official link."
 
 | Feature | Status | Notes |
 |---|---|---|
-| Manual profile form → AI eligibility check | ✅ Working* | 15 fields; requires `GROQ_API_KEY` |
+| Manual profile form → AI eligibility check | ✅ Working* | 15 fields; requires `GOOGLE_API_KEY` |
 | PDF profile upload → text extraction → chunking → DB storage | ✅ Working | PDFBox, no AI needed for storage |
-| PDF → AI profile extraction → eligibility check | ✅ Working* | Requires Groq key |
+| PDF → AI profile extraction → eligibility check | ✅ Working* | Requires Gemini key |
 | Scheme catalog browse + keyword search | ✅ Working | `/api/schemes`, `/search` |
 | Document chunk management (list/search/view/delete) | ✅ Working | `/api/documents/*` |
-| Ask-AI Q&A over uploaded chunks | ✅ Working* | Keyword retrieval + Groq |
+| Ask-AI Q&A over uploaded chunks | ✅ Working* | Keyword retrieval + Gemini |
 | Scheme CRUD API | ✅ Working | No UI for create/edit/delete |
 | Profile re-analysis from stored filename | ✅ Working (API only) | `/api/recommendations/from-document` |
 | User accounts / auth | ❌ Not implemented | |
@@ -36,7 +36,7 @@ here's what info is missing, and here's the official link."
 | Execution history / audit log | ❌ Not implemented | analyses are not persisted |
 | Multilingual | ❌ Not implemented | UI English; one RagService message is Hinglish |
 
-\* Requires a valid `GROQ_API_KEY`. Without it the backend runs and all
+\* Requires a valid `GOOGLE_API_KEY`. Without it the backend runs and all
 non-AI endpoints work, but AI endpoints return 500 errors.
 
 ## Application workflow
@@ -48,11 +48,11 @@ Citizen ──► React UI (localhost:5173)
               └─ PDF upload ────POST /api/recommendations/analyze
                                  │  PDFBox extract → chunk →
                                  │  save document_chunks →
-                                 │  Groq profile extraction ────┤
+                                 │  Gemini profile extraction ────┤
                                                                  ▼
                                               EligibilityService
                                               for each scheme in DB:
-                                              build prompt → Groq →
+                                              build prompt → Gemini →
                                               parse {status, reason,
                                               missingInformation}
                                               drop NOT_ELIGIBLE
@@ -69,8 +69,8 @@ Citizen ──► React UI (localhost:5173)
 - **Frontend → Backend**: REST over HTTP, JSON bodies; multipart for PDF
   uploads. Base URL `http://localhost:8080` (override `VITE_API_URL`).
 - **Backend → DB**: Spring Data JPA repositories.
-- **Backend → Groq**: `RestTemplate` POST to Groq chat-completions API,
-  bearer-token auth.
+- **Backend → Gemini**: official `google-genai` Java SDK
+  (`models.generateContent`), API-key auth.
 - **Seed data**: `SchemeDataInitializer` inserts 3 schemes at startup if
   absent (idempotent by name).
 

@@ -23,20 +23,21 @@
 
 ## AI endpoints return errors
 
-- `401 Unauthorized … api.groq.com` → `GROQ_API_KEY` missing/invalid.
+- `401 Unauthorized … generativelanguage.googleapis.com` → `GOOGLE_API_KEY` missing/invalid.
   Set the env var and restart the backend.
-- `Groq returned an empty response` → model name wrong; check
-  `GROQ_MODEL` (default `llama-3.3-70b-versatile`).
-- Requests take 10–60 s → normal: one Groq call per scheme, sequential.
+- `Gemini returned an empty response` → model name wrong; check
+  `GEMINI_MODEL` (default `gemini-3.5-flash-lite`).
+- Requests take 10–60 s → normal: one Gemini call per scheme, sequential.
 
 ## Frontend shows "API offline"
 
 - Backend not running → start it first.
 - Wrong port/URL → check `VITE_API_URL` in
   `frontend/.env` (requires dev-server restart).
-- CORS error in browser console → origins must include
-  `http://localhost:5173` (default). If you changed the Vite port, set
-  `CORS_ALLOWED_ORIGINS=http://localhost:5174` for the backend.
+- CORS error in browser console → the dev default already allows any
+  `localhost`/`127.0.0.1` port (Vite 5173/5174 and preview proxies). If
+  you serve the frontend from another host/port, set
+  `CORS_ALLOWED_ORIGINS` for the backend (comma-separated).
 
 ## PDF upload fails
 
@@ -55,7 +56,7 @@
 ## Tests
 
 `./mvnw test` runs `DemoApplicationTests` against in-memory H2 with a fake
-Groq key — it only verifies context startup, not AI calls.
+Gemini key — it only verifies context startup, not AI calls.
 
 ## Still stuck
 

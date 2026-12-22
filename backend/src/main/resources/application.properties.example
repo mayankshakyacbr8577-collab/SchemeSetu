@@ -1,5 +1,11 @@
 # ============================================================
-# SchemeSetu - Spring Boot configuration
+# SchemeSetu - Spring Boot configuration (template)
+# Copy to application.properties or use backend/.env for secrets.
+# ============================================================
+
+# Load local secrets from backend/.env (copy .env.example -> .env).
+spring.config.import=optional:file:./.env[.properties]
+
 # All values can be overridden with environment variables.
 # NEVER commit real secrets to this file - use env vars or a
 # local (gitignored) application.properties / application-local.properties.
@@ -30,14 +36,11 @@ spring.jpa.properties.hibernate.format_sql=false
 spring.servlet.multipart.max-file-size=20MB
 spring.servlet.multipart.max-request-size=20MB
 
-# ---------- Groq API (required for AI features) ----------
-# Get a key at https://console.groq.com
-# Without a valid key the app still starts, but AI-powered
-# endpoints (/api/recommendations/*, /api/ai/*, /api/profile/*)
-# will return errors.
-groq.api.key=${GROQ_API_KEY:}
-groq.api.url=${GROQ_API_URL:https://api.groq.com/openai/v1/chat/completions}
-groq.api.model=${GROQ_MODEL:llama-3.3-70b-versatile}
+# ---------- Google Gemini API (required for AI features) ----------
+# Get a key at https://aistudio.google.com/apikey
+# Set GOOGLE_API_KEY in your environment or here locally.
+gemini.api.key=${GOOGLE_API_KEY:}
+gemini.api.model=${GEMINI_MODEL:gemini-3.5-flash-lite}
 
 # ---------- CORS (comma-separated origins allowed to call /api/**) ----------
-app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*}

@@ -9,7 +9,7 @@ needed).
 |---|---|---|
 | JDK | 25+ (26 tested) | Backend |
 | Node.js + npm | 20+ (24 tested) | Frontend |
-| Groq API key | free at console.groq.com | AI features (optional for boot) |
+| Gemini API key | free at aistudio.google.com/apikey | AI features (optional for boot) |
 | MySQL 8 / XAMPP | optional | Production DB (H2 used by default) |
 
 ## 1. Clone
@@ -30,20 +30,38 @@ cp backend/src/main/resources/application.properties.example \
 ```
 
 Defaults already work for local dev (embedded H2 database in
-`backend/data/`). To enable AI features, set your Groq key — either edit the
-file or export env vars before starting:
+`backend/data/`). To enable AI features, set your Gemini key — pick ONE:
+
+**Option A — `backend/.env` (recommended):**
+
+```powershell
+cd backend
+copy .env.example .env   # then edit .env and paste your key
+```
+
+`backend/.env` is loaded automatically at startup
+(`spring.config.import`), is gitignored, and supports:
+
+```
+GOOGLE_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+**Option B — environment variable:**
 
 ```powershell
 # Windows PowerShell
-$env:GROQ_API_KEY="gsk_..."
+$env:GOOGLE_API_KEY="AIza..."
 .\backend\mvnw.cmd -f backend spring-boot:run
 ```
 
 ```bash
 # Git Bash / Linux
-export GROQ_API_KEY="gsk_..."
+export GOOGLE_API_KEY="AIza..."
 cd backend && ./mvnw spring-boot:run
 ```
+
+OS environment variables take precedence over `backend/.env`.
 
 ### Using MySQL instead of H2
 
@@ -103,7 +121,7 @@ VITE_API_URL=http://localhost:8080
 - [ ] `GET /api/schemes` → 3 schemes
 - [ ] Frontend topbar shows **API connected**
 - [ ] Overview page shows scheme/chunk counts
-- [ ] With `GROQ_API_KEY` set: Find Schemes → submit form → recommendations appear
+- [ ] With `GOOGLE_API_KEY` set: Find Schemes → submit form → recommendations appear
 - [ ] Without key: AI endpoints return an error alert (expected)
 
 ## 6. Production-style run

@@ -16,7 +16,7 @@ Our goal is to make government welfare schemes easier to discover, understand, a
 - 👤 **Personalized Recommendations:** Suggests relevant government schemes based on user profiles.
 - 📝 **Manual Profile Analysis:** Collects information such as age, gender, state, occupation, income, and category.
 - 📄 **PDF Upload:** Extracts profile information from uploaded PDF documents.
-- 🤖 **AI-Powered Analysis:** Uses Groq LLM to analyze user information and scheme eligibility criteria.
+- 🤖 **AI-Powered Analysis:** Uses Gemini LLM to analyze user information and scheme eligibility criteria.
 - 🔍 **RAG-Based Processing:** Uses extracted document content and stored scheme information to support relevant responses.
 - 📊 **Eligibility Assessment:** Provides preliminary eligibility assessments, reasons, and missing information.
 - 🏛️ **Official Scheme Links:** Helps users access official government scheme websites.
@@ -30,7 +30,7 @@ Our goal is to make government welfare schemes easier to discover, understand, a
 | Frontend | React.js, Vite, HTML, CSS, JavaScript |
 | Backend | Java, Spring Boot |
 | Database | MySQL |
-| AI Integration | Groq API |
+| AI Integration | Gemini API |
 | PDF Processing | Apache PDFBox |
 | ORM | Spring Data JPA, Hibernate |
 | API Communication | REST APIs |
@@ -67,7 +67,7 @@ Our goal is to make government welfare schemes easier to discover, understand, a
        PROFILE PROCESSING
                 |
                 v
-        GROQ AI ANALYSIS
+        GEMINI AI ANALYSIS
                 |
                 v
       ELIGIBILITY ASSESSMENT
@@ -123,7 +123,7 @@ SchemeSetu follows a Retrieval-Augmented Generation (RAG)-oriented processing ap
 3. **Text Chunking:** Divides extracted content into smaller manageable sections.
 4. **Document Storage:** Stores document chunks in MySQL.
 5. **Information Retrieval:** Retrieves relevant stored document content.
-6. **LLM Processing:** Uses Groq to extract profile information and analyze scheme-related requirements.
+6. **LLM Processing:** Uses Gemini to extract profile information and analyze scheme-related requirements.
 7. **Response Generation:** Generates recommendations with explanations and missing information.
 
 *Note: The current implementation uses document chunk storage and retrieval. A dedicated embedding-based vector database is not currently part of the implementation.*
@@ -176,7 +176,7 @@ Frontend development URL:
 - Node.js and npm
 - MySQL / XAMPP
 - Git
-- Groq API Key
+- Google Gemini API key (free at https://aistudio.google.com/apikey)
 
 ### 1. Clone the Repository
 
@@ -193,7 +193,7 @@ Navigate to the backend folder:
 cd backend
 ```
 
-Configure your local database connection and Groq API key in your local Spring Boot configuration.
+Configure your local database connection and Gemini API key in your local Spring Boot configuration.
 
 Run the application using:
 
@@ -263,7 +263,7 @@ Open:
 **Project Name:** SchemeSetu  
 **Domain:** Artificial Intelligence | Government Services | RAG  
 **Architecture:** React + Spring Boot + MySQL  
-**AI Integration:** Groq LLM  
+**AI Integration:** Gemini LLM
 
 ### GitHub Repository
 

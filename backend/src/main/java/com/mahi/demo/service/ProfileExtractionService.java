@@ -14,14 +14,14 @@ import com.mahi.demo.repository.DocumentChunkRepository;
 public class ProfileExtractionService {
 
     private final DocumentChunkRepository documentChunkRepository;
-    private final GroqService groqService;
+    private final GeminiService geminiService;
 
     public ProfileExtractionService(
             DocumentChunkRepository documentChunkRepository,
-            GroqService groqService) {
+            GeminiService geminiService) {
 
         this.documentChunkRepository = documentChunkRepository;
-        this.groqService = groqService;
+        this.geminiService = geminiService;
     }
 
     public String extractProfile(String fileName) {
@@ -108,7 +108,7 @@ public class ProfileExtractionService {
                 %s
                 """.formatted(documentText);
 
-        String response = groqService.generateAnswer(
+        String response = geminiService.generateAnswer(
                 prompt,
                 "Extract accurate profile information. Return only valid JSON.");
 

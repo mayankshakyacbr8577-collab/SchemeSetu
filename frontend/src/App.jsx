@@ -7,63 +7,69 @@ import Documents from "./views/Documents";
 import AskAI from "./views/AskAI";
 
 const VIEWS = [
-  { id: "dashboard", label: "Overview", icon: IconDashboard, title: "Overview", sub: "Platform summary and quick actions" },
-  { id: "find", label: "Find Schemes", icon: IconSearch, title: "Find Schemes", sub: "Manual entry or PDF profile analysis" },
-  { id: "schemes", label: "Scheme Catalog", icon: IconLayers, title: "Scheme Catalog", sub: "Browse and search stored schemes" },
-  { id: "documents", label: "Documents", icon: IconDoc, title: "Documents", sub: "Ingested PDFs and text chunks" },
-  { id: "ask", label: "Ask AI", icon: IconChat, title: "Ask AI", sub: "Q&A over uploaded document chunks" },
+  { id: "dashboard", label: "Overview" },
+  { id: "find", label: "Find Schemes" },
+  { id: "schemes", label: "Scheme Catalog" },
+  { id: "documents", label: "Documents" },
+  { id: "ask", label: "Ask AI" },
 ];
 
-function IconDashboard() {
+function IconSun() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="9" rx="1.5" />
-      <rect x="14" y="3" width="7" height="5" rx="1.5" />
-      <rect x="14" y="12" width="7" height="9" rx="1.5" />
-      <rect x="3" y="16" width="7" height="5" rx="1.5" />
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
     </svg>
   );
 }
 
-function IconSearch() {
+function IconMoon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="7" />
-      <path d="M21 21l-4.3-4.3" />
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   );
 }
 
-function IconLayers() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2L2 7l10 5 10-5-10-5z" />
-      <path d="M2 17l10 5 10-5" />
-      <path d="M2 12l10 5 10-5" />
-    </svg>
-  );
-}
+const THEME_KEY = "schemesetu-theme";
 
-function IconDoc() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-    </svg>
-  );
-}
-
-function IconChat() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-    </svg>
-  );
+function readTheme() {
+  try {
+    const stored = localStorage.getItem(THEME_KEY);
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // localStorage unavailable — fall through to system preference
+  }
+  return window.matchMedia("(prefers-color-scheme: light)").matches
+    ? "light"
+    : "dark";
 }
 
 export default function App() {
   const [view, setView] = useState("dashboard");
+  const [findTab, setFindTab] = useState("manual");
   const [backend, setBackend] = useState("checking"); // checking | online | offline
+  const [theme, setTheme] = useState(readTheme);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // storage unavailable — theme still applies for this session
+    }
+  }, [theme]);
+
+  const checkBackend = async () => {
+    setBackend("checking");
+    try {
+      await api.status();
+      setBackend("online");
+    } catch {
+      setBackend("offline");
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -83,72 +89,85 @@ export default function App() {
     };
   }, []);
 
-  const current = VIEWS.find((v) => v.id === view) || VIEWS[0];
+  const navigate = (id, tab) => {
+    setView(id);
+    if (id === "find" && tab) setFindTab(tab);
+  };
+
+  const isDark = theme === "dark";
+  const offline = backend === "offline";
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-mark">S</div>
-          <div className="brand-name">
+    <>
+      <header className="topbar">
+        <div className="topbar-row">
+          <div className="brand">
             Scheme<span>Setu</span>
           </div>
-        </div>
 
-        <nav className="sidebar-nav">
-          <div className="nav-section">Platform</div>
-          {VIEWS.map((v) => (
+          <nav className="topnav" aria-label="Main navigation">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                className={`nav-link ${view === v.id ? "active" : ""}`}
+                onClick={() => navigate(v.id)}
+                aria-current={view === v.id ? "page" : undefined}
+              >
+                {v.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="topbar-right">
+            {offline ? (
+              <button
+                className="status-pill is-button"
+                onClick={checkBackend}
+                title="Backend unreachable — click to retry"
+              >
+                <span className="status-dot offline" />
+                <span className="pill-text">API offline — Retry</span>
+              </button>
+            ) : (
+              <div
+                className="status-pill"
+                title={
+                  backend === "online"
+                    ? "Backend API is reachable"
+                    : "Checking backend…"
+                }
+              >
+                <span className={`status-dot ${backend}`} />
+                <span className="pill-text">
+                  {backend === "online" ? "API connected" : "Checking…"}
+                </span>
+              </div>
+            )}
             <button
-              key={v.id}
-              className={`nav-item ${view === v.id ? "active" : ""}`}
-              onClick={() => setView(v.id)}
+              className="theme-toggle"
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+              title={isDark ? "Switch to light theme" : "Switch to dark theme"}
             >
-              <v.icon />
-              <span className="label">{v.label}</span>
+              {isDark ? <IconSun /> : <IconMoon />}
             </button>
-          ))}
-        </nav>
-
-        <div className="sidebar-footer">
-          AI-powered scheme discovery
-          <br />
-          <span className="muted">v0.1 · Spring Boot + Groq</span>
+          </div>
         </div>
-      </aside>
+      </header>
 
-      <div className="main">
-        <header className="topbar">
-          <div>
-            <div className="topbar-title">{current.title}</div>
-            <div className="topbar-sub">{current.sub}</div>
-          </div>
-          <div
-            className="status-pill"
-            title={
-              backend === "online"
-                ? "Backend API is reachable"
-                : backend === "offline"
-                ? "Backend API is unreachable — is Spring Boot running on :8080?"
-                : "Checking backend…"
-            }
-          >
-            <span className={`status-dot ${backend}`} />
-            {backend === "online"
-              ? "API connected"
-              : backend === "offline"
-              ? "API offline"
-              : "Checking…"}
-          </div>
-        </header>
+      <main className="content">
+        {view === "dashboard" && <Dashboard goTo={navigate} />}
+        {view === "find" && <FindSchemes initialTab={findTab} />}
+        {view === "schemes" && <Schemes />}
+        {view === "documents" && <Documents />}
+        {view === "ask" && <AskAI />}
+      </main>
 
-        <main className="content">
-          {view === "dashboard" && <Dashboard goTo={setView} />}
-          {view === "find" && <FindSchemes />}
-          {view === "schemes" && <Schemes />}
-          {view === "documents" && <Documents />}
-          {view === "ask" && <AskAI />}
-        </main>
-      </div>
-    </div>
+      <footer className="page-footer">
+        SchemeSetu is not an official government service. All results are
+        preliminary assessments and do not guarantee eligibility or
+        approval — always confirm with the relevant government department.
+      </footer>
+    </>
   );
 }

@@ -16,14 +16,14 @@ import com.mahi.demo.repository.GovernmentSchemeRepository;
 public class EligibilityService {
 
     private final GovernmentSchemeRepository schemeRepository;
-    private final GroqService groqService;
+    private final GeminiService geminiService;
 
     public EligibilityService(
             GovernmentSchemeRepository schemeRepository,
-            GroqService groqService) {
+            GeminiService geminiService) {
 
         this.schemeRepository = schemeRepository;
-        this.groqService = groqService;
+        this.geminiService = geminiService;
     }
 
     public List<Map<String, String>> findEligibleSchemes(String profileJson) {
@@ -181,7 +181,7 @@ public class EligibilityService {
                     Do not return any text outside JSON.
                     """.formatted(profileJson, schemeInformation);
 
-            String result = groqService.generateAnswer(
+            String result = geminiService.generateAnswer(
                     prompt,
                     "Return only valid JSON with status, reason and missingInformation.");
 
