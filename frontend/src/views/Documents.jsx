@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import { formatBytes } from "../utils";
+import { formatBytes, friendlyError } from "../utils";
 
 function IconDoc() {
   return (
@@ -43,7 +43,7 @@ export default function Documents() {
     try {
       setChunks(await api.listChunks());
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       setChunks([]);
     }
   };
@@ -82,7 +82,7 @@ export default function Documents() {
     try {
       setChunks(await api.searchChunks(q));
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setSearching(false);
     }
@@ -101,7 +101,7 @@ export default function Documents() {
       );
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -133,7 +133,7 @@ export default function Documents() {
       setPreview(null);
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 

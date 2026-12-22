@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { friendlyError } from "../utils";
 
 function IconSearch() {
   return (
@@ -44,7 +45,7 @@ export default function Schemes() {
         : await api.listSchemes();
       setSchemes(data);
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       setSchemes([]);
     } finally {
       setLoading(false);

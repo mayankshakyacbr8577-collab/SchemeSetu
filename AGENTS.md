@@ -225,20 +225,27 @@ npm run preview
 
 ## 9. Design / UI Rules
 
-- Light and dark themes. Tokens live in `:root` (dark) and
+- Premium green theme, light and dark. Tokens live in `:root` (dark) and
   `:root[data-theme="light"]` in `index.css`; all colors must be CSS
   variables — no hard-coded colors in components. The theme is set via
   `data-theme` on `<html>` by an inline script in `index.html`
   (localStorage `schemesetu-theme`, falling back to `prefers-color-scheme`)
   and toggled by the sun/moon button in the topbar (`App.jsx`).
-- No gradients (except skeleton shimmer), no emoji icons — use inline SVG
-  icons. Radius tokens: `--radius`/`--radius-sm`/`--radius-lg`, 1 px
-  `--border`.
+- Layout is a sticky **top navigation bar** (no sidebar): "Scheme" + gold
+  "Setu" brand, nav links with a green underline for the active view, API
+  status pill (clickable Retry when offline) and theme toggle. Content
+  max-width 1160 px; on mobile the nav scrolls horizontally under the logo.
+- Typography: Fraunces 500 for headings, Manrope 400/600/700 for body and
+  buttons (`--font-heading` / `--font-body`). Base 15 px, line-height 1.6.
+- Radii: hero 20 px (`--radius-lg`), cards/lists 14 px (`--radius`),
+  buttons/inputs 8 px (`--radius-sm`). No gradients (except skeleton
+  shimmer), no emoji icons — inline SVG only. Gold (`--gold`) is a brand
+  accent (logo, hero illustration) — never a status color.
 - Every button must call a real endpoint or navigate — no dead UI.
-  Exception: the theme toggle in the topbar only switches themes.
+  Exceptions: the theme toggle and the offline status pill (retries the
+  `/api/status` check).
 - Status colors: green=ELIGIBLE, amber=NEEDS_MORE_INFORMATION,
-  red=NOT_ELIGIBLE/error. Brand gold (`--gold`) is for logo/brand
-  accents only — never use it for status.
+  red=NOT_ELIGIBLE/error — always paired with a text label.
 
 ## 10. Known Limitations & Bugs
 

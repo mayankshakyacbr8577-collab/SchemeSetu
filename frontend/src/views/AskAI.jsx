@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api";
+import { friendlyError } from "../utils";
 
 function IconAlert() {
   return (
@@ -38,7 +39,7 @@ export default function AskAI() {
       setHistory((prev) => [{ q: questionText, a: data.answer }, ...prev].slice(0, 10));
       setQuestion("");
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,14 @@ export default function AskAI() {
         {error && (
           <div className="alert alert-error">
             <IconAlert />
-            <span className="alert-body">{error}</span>
+            <span className="alert-body">
+              {error}{" "}
+              {question.trim() && (
+                <button className="expand-btn" onClick={(e) => ask(e)}>
+                  Retry
+                </button>
+              )}
+            </span>
           </div>
         )}
         {!error && (

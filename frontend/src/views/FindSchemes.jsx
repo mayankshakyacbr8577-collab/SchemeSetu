@@ -4,6 +4,7 @@ import {
   displayAnswer,
   formatIncome,
   formatStatus,
+  friendlyError,
   statusBadgeClass,
 } from "../utils";
 
@@ -140,8 +141,8 @@ function Field({ label, required, error, children }) {
   );
 }
 
-export default function FindSchemes() {
-  const [tab, setTab] = useState("manual");
+export default function FindSchemes({ initialTab = "manual" }) {
+  const [tab, setTab] = useState(initialTab);
   const [file, setFile] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
@@ -189,15 +190,7 @@ export default function FindSchemes() {
     reset();
   };
 
-  const handleManualSubmit = async (e) => {
-    e.preventDefault();
-    const validation = validateForm(form);
-    setErrors(validation);
-    if (Object.keys(validation).length > 0) {
-      setError("Please fix the highlighted fields and try again.");
-      return;
-    }
-
+  const runManualAnalysis = async () => {
     setLoading(true);
     reset();
     setErrors({});
@@ -219,14 +212,21 @@ export default function FindSchemes() {
       setResults(data.recommendations || []);
       setTotal(data.totalRecommendations ?? (data.recommendations || []).length);
     } catch (err) {
-      setError(
-        err.message === "Failed to fetch"
-          ? "Cannot connect to backend on port 8080. Start the Spring Boot server first."
-          : err.message
-      );
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleManualSubmit = async (e) => {
+    e.preventDefault();
+    const validation = validateForm(form);
+    setErrors(validation);
+    if (Object.keys(validation).length > 0) {
+      setError("Please fix the highlighted fields and try again.");
+      return;
+    }
+    await runManualAnalysis();
   };
 
   const handlePdfAnalyze = async () => {
@@ -247,13 +247,19 @@ export default function FindSchemes() {
         data.totalRecommendations ?? (data.recommendations || []).length
       );
     } catch (err) {
-      setError(
-        err.message === "Failed to fetch"
-          ? "Cannot connect to backend on port 8080. Start the Spring Boot server first."
-          : err.message
-      );
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const retryAnalysis = () => {
+    if (tab === "manual") {
+      if (Object.keys(validateForm(form)).length === 0) {
+        runManualAnalysis();
+      }
+    } else {
+      handlePdfAnalyze();
     }
   };
 
@@ -524,7 +530,12 @@ export default function FindSchemes() {
         {error && (
           <div className="alert alert-error">
             <IconAlert />
-            <span className="alert-body">{error}</span>
+            <span className="alert-body">
+              {error}{" "}
+              <button className="expand-btn" onClick={retryAnalysis}>
+                Retry
+              </button>
+            </span>
           </div>
         )}
       </div>

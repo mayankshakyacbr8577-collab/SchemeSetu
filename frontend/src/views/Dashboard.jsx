@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { friendlyError } from "../utils";
 
 function IconFile() {
   return (
@@ -15,6 +16,53 @@ function IconAlert() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
       <path d="M12 8v4M12 16h.01" />
+    </svg>
+  );
+}
+
+function IconExternal() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <path d="M15 3h6v6M10 14L21 3" />
+    </svg>
+  );
+}
+
+function BridgeIllustration() {
+  return (
+    <svg
+      className="hero-bridge"
+      width="340"
+      height="150"
+      viewBox="0 0 340 150"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* arc of the bridge */}
+      <path
+        d="M20 110 Q170 20 320 110"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      {/* deck line */}
+      <path
+        d="M20 110 H320"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.55"
+      />
+      {/* piers */}
+      <path d="M95 96 V124 M170 82 V124 M245 96 V124" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.8" />
+      {/* water hints */}
+      <path d="M30 132 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" opacity="0.35" />
+      {/* endpoints */}
+      <circle cx="20" cy="110" r="5" fill="currentColor" />
+      <circle cx="320" cy="110" r="5" fill="currentColor" />
+      <text x="20" y="86" fill="currentColor" fontSize="13" fontWeight="700" textAnchor="middle" fontFamily="Manrope, sans-serif">You</text>
+      <text x="320" y="86" fill="currentColor" fontSize="13" fontWeight="700" textAnchor="middle" fontFamily="Manrope, sans-serif">Schemes</text>
     </svg>
   );
 }
@@ -36,21 +84,22 @@ const STEPS = [
 
 export default function Dashboard({ goTo }) {
   const [schemes, setSchemes] = useState(null);
-  const [chunks, setChunks] = useState(null);
+  const [documents, setDocuments] = useState(null);
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState(null);
 
   const load = async () => {
     setSchemes(null);
-    setChunks(null);
+    setDocuments(null);
     setError("");
     try {
       const [s, c] = await Promise.all([api.listSchemes(), api.listChunks()]);
       setSchemes(s);
-      setChunks(c);
+      setDocuments(c);
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       setSchemes([]);
-      setChunks([]);
+      setDocuments([]);
     }
   };
 
@@ -60,45 +109,50 @@ export default function Dashboard({ goTo }) {
       .then(([s, c]) => {
         if (cancelled) return;
         setSchemes(s);
-        setChunks(c);
+        setDocuments(c);
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err.message);
+        setError(friendlyError(err));
         setSchemes([]);
-        setChunks([]);
+        setDocuments([]);
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const schemeCount = Array.isArray(schemes) ? schemes.length : null;
-  const chunkCount = Array.isArray(chunks) ? chunks.length : null;
-
-  const documents = Array.isArray(chunks)
-    ? [...new Set(chunks.map((c) => c.fileName))]
+  const schemeList = Array.isArray(schemes) ? schemes : [];
+  const docNames = Array.isArray(documents)
+    ? [...new Set(documents.map((c) => c.fileName))]
     : [];
 
   return (
     <div>
       <div className="hero-strip">
-        <div>
-          <h1>Find schemes you may qualify for</h1>
+        <div className="hero-text">
+          <h1>Your bridge to government schemes</h1>
           <p>
-            SchemeSetu evaluates your profile against the scheme catalog
-            using AI and returns preliminary eligibility assessments with
-            official links.
+            SchemeSetu checks your profile against welfare schemes across
+            India and shows what you may qualify for — with reasons and
+            official links to apply.
           </p>
+          <div className="actions">
+            <button
+              className="btn btn-lg btn-hero-primary"
+              onClick={() => goTo("find")}
+            >
+              Find my schemes
+            </button>
+            <button
+              className="btn btn-lg btn-hero-secondary"
+              onClick={() => goTo("find", "pdf")}
+            >
+              Upload a PDF
+            </button>
+          </div>
         </div>
-        <div className="actions">
-          <button className="btn btn-primary btn-lg" onClick={() => goTo("find")}>
-            Find My Schemes
-          </button>
-          <button className="btn btn-secondary btn-lg" onClick={() => goTo("schemes")}>
-            Browse Schemes
-          </button>
-        </div>
+        <BridgeIllustration />
       </div>
 
       {error && (
@@ -113,40 +167,83 @@ export default function Dashboard({ goTo }) {
         </div>
       )}
 
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-label">Schemes in catalog</div>
-          <div className="stat-value">
-            {schemeCount === null ? (
-              <span className="skeleton" style={{ width: 48, height: 30, display: "inline-block" }} />
-            ) : (
-              schemeCount
-            )}
+      <div className="card">
+        <h3 className="card-title">Schemes you can check</h3>
+        <p className="card-sub">
+          Live from the scheme catalog — pick one to see eligibility and
+          benefits.
+        </p>
+        {schemes === null ? (
+          <div className="scheme-list">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="scheme-row">
+                <div className="row-main">
+                  <div className="skeleton" style={{ height: 18, width: "45%", marginBottom: 8 }} />
+                  <div className="skeleton" style={{ height: 14, width: "80%" }} />
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="stat-hint">Government welfare schemes to check</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Documents ingested</div>
-          <div className="stat-value">
-            {chunks === null ? (
-              <span className="skeleton" style={{ width: 48, height: 30, display: "inline-block" }} />
-            ) : (
-              documents.length
-            )}
+        ) : schemeList.length === 0 ? (
+          <div className="empty-state">
+            <div className="icon"><IconFile /></div>
+            <h3>No schemes in the catalog yet</h3>
+            <p>
+              The scheme database is empty. Start the backend so the seed
+              data loads, then try again.
+            </p>
+            <button className="btn btn-secondary" onClick={load}>
+              Retry
+            </button>
           </div>
-          <div className="stat-hint">Unique PDFs stored for retrieval</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Text chunks</div>
-          <div className="stat-value">
-            {chunkCount === null ? (
-              <span className="skeleton" style={{ width: 48, height: 30, display: "inline-block" }} />
-            ) : (
-              chunkCount
-            )}
+        ) : (
+          <div className="scheme-list">
+            {schemeList.map((scheme) => {
+              const isOpen = expanded === scheme.id;
+              return (
+                <div className="scheme-row" key={scheme.id}>
+                  <div className="row-main">
+                    <h3>{scheme.schemeName}</h3>
+                    <p className="row-desc">{scheme.description}</p>
+                    {isOpen && (
+                      <div style={{ marginTop: 12 }}>
+                        <div className="result-detail" style={{ marginBottom: 8 }}>
+                          <strong>Eligibility</strong>
+                          <p>{scheme.eligibility}</p>
+                        </div>
+                        <div className="result-detail">
+                          <strong>Benefits</strong>
+                          <p>{scheme.benefits}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="row" style={{ flexShrink: 0 }}>
+                    {scheme.officialWebsite && (
+                      <a
+                        className="btn btn-ghost btn-sm"
+                        href={scheme.officialWebsite}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Website <IconExternal />
+                      </a>
+                    )}
+                    <button
+                      className="expand-btn"
+                      onClick={() =>
+                        setExpanded(isOpen ? null : scheme.id)
+                      }
+                      aria-expanded={isOpen}
+                    >
+                      {isOpen ? "Hide" : "View details"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          <div className="stat-hint">Used for profile extraction & Q&A</div>
-        </div>
+        )}
       </div>
 
       <div className="card mt-16">
@@ -158,10 +255,8 @@ export default function Dashboard({ goTo }) {
           {STEPS.map((step, i) => (
             <div className="step-card" key={step.title}>
               <div className="step-num">{i + 1}</div>
-              <div>
-                <h4>{step.title}</h4>
-                <p>{step.text}</p>
-              </div>
+              <h4>{step.title}</h4>
+              <p>{step.text}</p>
             </div>
           ))}
         </div>
@@ -172,9 +267,9 @@ export default function Dashboard({ goTo }) {
         <p className="card-sub">
           PDFs uploaded for chunking and profile extraction.
         </p>
-        {chunks === null ? (
+        {documents === null ? (
           <div className="skeleton" style={{ height: 120 }} />
-        ) : documents.length === 0 ? (
+        ) : docNames.length === 0 ? (
           <div className="empty-state">
             <div className="icon"><IconFile /></div>
             <h3>No documents yet</h3>
@@ -197,8 +292,8 @@ export default function Dashboard({ goTo }) {
                 </tr>
               </thead>
               <tbody>
-                {documents.slice(0, 8).map((fileName) => {
-                  const fileChunks = chunks.filter(
+                {docNames.slice(0, 8).map((fileName) => {
+                  const fileChunks = documents.filter(
                     (c) => c.fileName === fileName
                   );
                   const numbers = fileChunks
