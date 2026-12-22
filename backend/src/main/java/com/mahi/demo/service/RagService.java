@@ -13,13 +13,13 @@ import com.mahi.demo.repository.DocumentChunkRepository;
 public class RagService {
 
     private final DocumentChunkRepository documentChunkRepository;
-    private final GroqService groqService;
+    private final GeminiService geminiService;
 
     public RagService(
             DocumentChunkRepository documentChunkRepository,
-            GroqService groqService) {
+            GeminiService geminiService) {
         this.documentChunkRepository = documentChunkRepository;
-        this.groqService = groqService;
+        this.geminiService = geminiService;
     }
 
     public String askQuestion(String question) {
@@ -61,8 +61,8 @@ public class RagService {
                 .map(DocumentChunk::getContent)
                 .collect(Collectors.joining("\n\n"));
 
-        // Step 5: Send question and document context to Groq AI
-        return groqService.generateAnswer(question, context);
+        // Step 5: Send question and document context to Gemini AI
+        return geminiService.generateAnswer(question, context);
     }
 }
 

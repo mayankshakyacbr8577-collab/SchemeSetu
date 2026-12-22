@@ -68,6 +68,6 @@ export const api = {
 
   askAI: (question) =>
     request(`/api/ai/ask?question=${encodeURIComponent(question)}`),
-  testGroq: (question) =>
+  testAi: (question) =>
     request(`/api/ai/test?question=${encodeURIComponent(question)}`),
 };

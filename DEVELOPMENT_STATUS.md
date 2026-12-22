@@ -15,11 +15,11 @@ _Last updated: 2026-12-22_
 | `POST /api/documents/upload` (test PDF) | ✅ 1 chunk extracted & stored |
 | `GET /api/documents/search?keyword=` | ✅ (after CLOB→TEXT fix) |
 | `DELETE /api/documents/delete-by-filename` | ✅ (after @Transactional fix) |
-| `POST /api/recommendations/form` without Groq key | ⚠️ Runs, returns 500 `{success:false}` — expected without `GROQ_API_KEY` |
+| `POST /api/recommendations/form` without Gemini key | ⚠️ Runs, returns 500 `{success:false}` — expected without `GOOGLE_API_KEY` |
 | `npm install && npm run build` | ✅ Builds (252 kB JS) |
 | `npm run lint` (oxlint) | ✅ 0 errors, 1 benign warning |
 | `npm run dev` + browser preview | ✅ Serves on :5173 |
-| End-to-end AI recommendation | ❌ Not tested — no `GROQ_API_KEY` available in this environment |
+| End-to-end AI recommendation | ❌ Not tested — no `GOOGLE_API_KEY` available in this environment |
 | PDF upload → chunking | ❌ Not tested end-to-end (code path verified by inspection; `/api/documents/upload` needs a sample PDF) |
 
 ## Feature status
@@ -29,14 +29,14 @@ _Last updated: 2026-12-22_
 - Scheme seeding, scheme CRUD/search.
 - Document chunk CRUD/search/delete.
 - PDF extract → chunk → persist pipeline.
-- Groq integration (profile extraction, eligibility, RAG Q&A, test).
+- Gemini integration (profile extraction, eligibility, RAG Q&A, test).
 
 ### Backend — gaps / tech debt
-- No timeouts/retries on `RestTemplate` Groq calls.
-- Sequential per-scheme Groq calls — slow, costly.
+- No retries on Gemini calls (120 s SDK timeout is configured).
+- Sequential per-scheme Gemini calls — slow, costly.
 - No pagination; `findAll()` everywhere.
 - No auth, no rate limiting, no request logging.
-- `GroqTestController` is dev-only utility.
+- `GeminiTestController` is dev-only utility.
 - `upload.html` is a bare-bones test page (kept intentionally).
 - `RecommendationController` has redundant `@CrossOrigin` (global CORS
   config now exists).
@@ -103,9 +103,9 @@ _Last updated: 2026-12-22_
 - `frontend/src/App.jsx` — complete rewrite
 - `frontend/README.md`
 
-## Untested / needs verification with real Groq key
+## Untested / needs verification with real Gemini key
 
-- Full `/api/recommendations/*` happy path (needs `GROQ_API_KEY`).
+- Full `/api/recommendations/*` happy path (needs `GOOGLE_API_KEY`).
 - PDF upload pipeline with a real profile PDF.
 - `/api/ai/ask` answer quality.
 - MySQL mode (only H2 was exercised).

@@ -23,11 +23,11 @@
 
 ## AI endpoints return errors
 
-- `401 Unauthorized … api.groq.com` → `GROQ_API_KEY` missing/invalid.
+- `401 Unauthorized … generativelanguage.googleapis.com` → `GOOGLE_API_KEY` missing/invalid.
   Set the env var and restart the backend.
-- `Groq returned an empty response` → model name wrong; check
-  `GROQ_MODEL` (default `llama-3.3-70b-versatile`).
-- Requests take 10–60 s → normal: one Groq call per scheme, sequential.
+- `Gemini returned an empty response` → model name wrong; check
+  `GEMINI_MODEL` (default `gemini-3.5-flash-lite`).
+- Requests take 10–60 s → normal: one Gemini call per scheme, sequential.
 
 ## Frontend shows "API offline"
 
@@ -56,7 +56,7 @@
 ## Tests
 
 `./mvnw test` runs `DemoApplicationTests` against in-memory H2 with a fake
-Groq key — it only verifies context startup, not AI calls.
+Gemini key — it only verifies context startup, not AI calls.
 
 ## Still stuck
 

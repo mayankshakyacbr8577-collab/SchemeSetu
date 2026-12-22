@@ -19,7 +19,7 @@ Plain text welcome message.
 
 ---
 
-## Recommendations (AI — requires `GROQ_API_KEY`)
+## Recommendations (AI — requires `GOOGLE_API_KEY`)
 
 ### `POST /api/recommendations/form`
 Analyze a manually entered profile.
@@ -76,12 +76,12 @@ Status values: `ELIGIBLE`, `NEEDS_MORE_INFORMATION`
 (`NOT_ELIGIBLE` schemes are filtered out server-side).
 
 **400:** missing required fields → `{success:false,error}`.
-**500:** Groq failure → `{success:false,error}`.
+**500:** Gemini failure → `{success:false,error}`.
 
 ### `POST /api/recommendations/analyze`
 Upload a profile PDF (multipart). Field name: `file`.
 
-Pipeline: PDFBox extract → chunk → store `document_chunks` → Groq profile
+Pipeline: PDFBox extract → chunk → store `document_chunks` → Gemini profile
 extraction → eligibility analysis.
 
 **200 response:**
@@ -160,15 +160,15 @@ Update (all fields replaced). → 200 or 404.
 
 ---
 
-## AI utilities (require `GROQ_API_KEY`)
+## AI utilities (require `GOOGLE_API_KEY`)
 
 ### `GET /api/ai/ask?question=…`
-Keyword-retrieve up to 5 chunks → Groq answer.
+Keyword-retrieve up to 5 chunks → Gemini answer.
 `{"question": "…", "answer": "…"}`. If no chunks match:
 `"Uploaded documents mein is question se related information nahi mili…"`.
 
 ### `GET /api/ai/test?question=…`
-Groq smoke test with canned PM-Kisan context.
+Gemini smoke test with canned PM-Kisan context.
 `{"question","answer"}`.
 
 ### `GET /api/profile/extract?fileName=…`
@@ -187,6 +187,6 @@ Minimal PDF upload form posting to `/api/documents/upload`
 ## Notes for frontend integration
 
 - The React app uses `src/api.js`; every method above is wrapped there.
-- Recommendation endpoints are **slow** (one Groq call per scheme ≈ 3+
+- Recommendation endpoints are **slow** (one Gemini call per scheme ≈ 3+
   calls, sequential). Expect multi-second responses; UI shows a spinner.
 - No pagination anywhere — `findAll()` is used; fine at current data size.

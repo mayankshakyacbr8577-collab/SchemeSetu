@@ -71,3 +71,6 @@ desktop.ini
 *.rej
 .vercel
 .netlify
+
+# Explicit: backend/.env holds local secrets (already covered by .env pattern)
+backend/.env

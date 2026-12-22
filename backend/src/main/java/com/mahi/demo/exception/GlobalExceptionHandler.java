@@ -51,6 +51,38 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(error);
     }
 
+    // Handle bad request / validation-style argument errors
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleBadRequest(
+            IllegalArgumentException ex) {
+
+        Map<String, String> error = new HashMap<>();
+        error.put(
+                "error",
+                ex.getMessage() != null && !ex.getMessage().isBlank()
+                        ? ex.getMessage()
+                        : "Invalid request.");
+
+        return ResponseEntity.badRequest().body(error);
+    }
+
+    // Handle AI/service configuration and provider errors
+    // (messages are sanitized in the services — no keys or stack traces)
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<Map<String, String>> handleServiceErrors(
+            IllegalStateException ex) {
+
+        Map<String, String> error = new HashMap<>();
+        error.put(
+                "error",
+                ex.getMessage() != null && !ex.getMessage().isBlank()
+                        ? ex.getMessage()
+                        : "The AI service is currently unavailable.");
+
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(error);
+    }
+
     // Handle unexpected server errors
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(
