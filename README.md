@@ -190,7 +190,7 @@ cd SchemeSetu
 Navigate to the backend folder:
 
 ```bash
-cd demo
+cd backend
 ```
 
 Configure your local database connection and Groq API key in your local Spring Boot configuration.
@@ -216,7 +216,7 @@ Backend runs on:
 Open another terminal:
 
 ```bash
-cd government-scheme-frontend
+cd frontend
 ```
 
 Install dependencies:

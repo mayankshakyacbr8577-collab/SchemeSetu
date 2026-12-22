@@ -1,6 +1,73 @@
-**/target/
-**/node_modules/
-**/application.properties
-**/.env
-**/dist/
+# ============================================================
+# SchemeSetu — root .gitignore
+# ============================================================
 
+# ---------- Node.js / React (frontend/) ----------
+**/node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---------- Java / Maven / Spring Boot (backend/) ----------
+backend/target/
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+*.log
+
+# ---------- H2 database files (backend/data/) ----------
+backend/data/*.mv.db
+backend/data/*.trace.db
+backend/data/*.lock.db
+backend/data/*.temp.db
+
+# ---------- Environment & secrets ----------
+.env
+.env.*
+!.env.example
+application-local.properties
+application-secret.properties
+**/application-local.properties
+**/application-secret.properties
+
+# NOTE: backend/src/main/resources/application.properties contains only
+# environment-variable placeholders (no secrets) and IS tracked.
+# Keep real credentials in env vars or application-local.properties
+# (ignored above).
+
+# ---------- IDE / editors ----------
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+.factorypath
+.springBeans
+.sts4-cache
+
+# ---------- OS files ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Misc ----------
+*.orig
+*.rej
+.vercel
+.netlify
