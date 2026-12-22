@@ -172,7 +172,7 @@ Frontend development URL:
 ## ⚙️ Installation & Setup
 
 ### Prerequisites
-- Java 17
+- Java 25 (LTS)
 - Node.js and npm
 - MySQL / XAMPP
 - Git

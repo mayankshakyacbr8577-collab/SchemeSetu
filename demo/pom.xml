@@ -20,7 +20,7 @@
     <description>AI Powered Government Scheme Recommendation System</description>
 
     <properties>
-        <java.version>17</java.version>
+        <java.version>25</java.version>
     </properties>
 
     <dependencies>
