@@ -130,9 +130,10 @@ Package root: `com.mahi.demo`
 | `GroqTestController` | `/api/ai/test` | Groq connectivity smoke test |
 
 CORS is handled globally by `config/CorsConfig.java` for all `/api/**`
-routes (origins from `app.cors.allowed-origins`, default
-`http://localhost:5173`). `RecommendationController` still carries a
-redundant `@CrossOrigin` — harmless, can be removed.
+routes via `allowedOriginPatterns` (origins from
+`app.cors.allowed-origins`, dev default `http://localhost:*` +
+`http://127.0.0.1:*` so any Vite/preview port works; set
+`CORS_ALLOWED_ORIGINS` to explicit origins in production).
 
 ### Services
 

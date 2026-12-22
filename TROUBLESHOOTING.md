@@ -34,9 +34,10 @@
 - Backend not running → start it first.
 - Wrong port/URL → check `VITE_API_URL` in
   `frontend/.env` (requires dev-server restart).
-- CORS error in browser console → origins must include
-  `http://localhost:5173` (default). If you changed the Vite port, set
-  `CORS_ALLOWED_ORIGINS=http://localhost:5174` for the backend.
+- CORS error in browser console → the dev default already allows any
+  `localhost`/`127.0.0.1` port (Vite 5173/5174 and preview proxies). If
+  you serve the frontend from another host/port, set
+  `CORS_ALLOWED_ORIGINS` for the backend (comma-separated).
 
 ## PDF upload fails
 
